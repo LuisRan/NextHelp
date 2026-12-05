@@ -206,17 +206,9 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             GameButton("◀", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX - .055f).coerceAtLeast(.04f))) }
             GameButton("▶", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX + .055f).coerceAtMost(.52f))) }
-            GameButton("SALTO", Modifier.weight(1.2f), enabled = state.running) { onState(state.copy(jump = .24f)) }
+            GameButton("SALTO", Modifier.weight(1.2f), enabled = state.running) { onState(startJump(state)) }
             GameButton("${weaponShort(state.weapon)}", Modifier.weight(1.15f), enabled = state.running) { onState(state.copy(weapon = (state.weapon + 1) % 4, message = "Arma: ${weaponName((state.weapon + 1) % 4)}")) }
-            GameButton("DISPARO", Modifier.weight(1.35f), enabled = state.running) {
-                val bullets = when (state.weapon) {
-                    1 -> listOf(PixelBullet(state.playerX + .12f, .64f, .06f, weapon = 1), PixelBullet(state.playerX + .12f, .68f, .06f, weapon = 1), PixelBullet(state.playerX + .12f, .60f, .06f, weapon = 1))
-                    2 -> listOf(PixelBullet(state.playerX + .12f, .64f, .13f, weapon = 2))
-                    3 -> listOf(PixelBullet(state.playerX + .12f, .64f, .045f, blastRadius = .2f, weapon = 3))
-                    else -> listOf(PixelBullet(state.playerX + .12f, .64f, .075f, weapon = 0))
-                }
-                onState(state.copy(bullets = state.bullets + bullets))
-            }
+            GameButton("DISPARO", Modifier.weight(1.35f), enabled = state.running) { onState(fire(state)) }
         }
         Text("Toque varias veces para avanzar. Cambia de arma con el botón central.", color = Color(0xFF8794AA), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
