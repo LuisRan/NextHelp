@@ -20,17 +20,22 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.random.Random
@@ -69,12 +74,23 @@ internal data class ArcadeState(
     val weapon: Int = 0,
     val bossSpawned: Boolean = false,
     val riddle: Boolean = false,
+    val paused: Boolean = false,
     val message: String = "Pulsa INICIAR para entrar a la ciudad."
 )
 
 @Composable
 internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, onBack: () -> Unit, onGameOver: (Int, Int) -> Unit) {
     val latestState by rememberUpdatedState(state)
+    val latestOnState by rememberUpdatedState(onState)
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        val owner = context as? LifecycleOwner
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) latestOnState(pauseIfRunning(latestState))
+        }
+        owner?.lifecycle?.addObserver(observer)
+        onDispose { owner?.lifecycle?.removeObserver(observer) }
+    }
     LaunchedEffect(state.score, state.cycle) { onGameOver(state.score, state.cycle) }
     LaunchedEffect(state.running, state.finished, state.riddle) {
         while (state.running && !state.finished && !state.riddle) {
@@ -89,6 +105,9 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
             Column(Modifier.weight(1f)) {
                 Text("CACERÍA NOCTURNA", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
                 Text("Ciclo ${state.cycle} · ${stageName(state.level)} · ${weaponName(state.weapon)}", color = Color(0xFFB0BBD0), fontSize = 12.sp)
+            }
+            TextButton(enabled = state.running || state.paused, onClick = { onState(togglePause(state)) }) {
+                Text(if (state.paused) "SEGUIR" else "PAUSA", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
             }
             Text("★ ${state.score}   ♥ ${"■".repeat(state.lives.coerceAtLeast(0))}", color = PixelCream, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
@@ -167,7 +186,7 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
 
             Column(Modifier.align(Alignment.TopCenter).padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(state.message, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                if (!state.running && !state.finished) {
+                if (!state.running && !state.finished && !state.paused) {
                     Button(onClick = { onState(state.copy(running = true, message = "¡Avanza! Los enemigos ya vienen.")) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) { Text("INICIAR") }
                 }
                 if (state.finished) {
