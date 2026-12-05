@@ -191,7 +191,7 @@ private fun AssistantScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("Demo local. Al dictar, el sistema de voz del dispositivo recibe el audio.") }
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            question = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            question = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty().take(MAX_QUESTION_LENGTH)
         }
     }
 
@@ -221,7 +221,13 @@ private fun AssistantScreen(onBack: () -> Unit) {
                 Text("Prueba con una pregunta como: “¿Qué sigue en el plan del proyecto?”", color = Muted, modifier = Modifier.padding(top = 18.dp))
             }
         }
-        OutlinedTextField(question, { question = it }, label = { Text("Escribe una pregunta…") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            question,
+            { question = it.take(MAX_QUESTION_LENGTH) },
+            label = { Text("Escribe una pregunta…") },
+            supportingText = { Text("${question.length}/$MAX_QUESTION_LENGTH", color = Muted) },
+            modifier = Modifier.fillMaxWidth()
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -261,9 +267,11 @@ private fun demoAnswer(question: String): Pair<ChatLine, String> {
 }
 
 private fun callAssistantApi(base: String, token: String, question: String): Pair<ChatLine, String> {
+    val endpoint = when (val result = buildEndpoint(base)) {
+        is EndpointResult.Invalid -> return ChatLine(question, result.reason, "URL no válida") to "Revisa la URL de la API."
+        is EndpointResult.Valid -> result.url
+    }
     return try {
-        val root = base.trim().trimEnd('/')
-        val endpoint = if (root.endsWith("/v1")) "$root/assistant/answer" else "$root/v1/assistant/answer"
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10_000
@@ -282,13 +290,15 @@ private fun callAssistantApi(base: String, token: String, question: String): Pai
         val stream = if (code in 200..299) connection.inputStream else connection.errorStream
         val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         connection.disconnect()
-        if (code !in 200..299) error("HTTP $code")
+        if (code !in 200..299) {
+            return ChatLine(question, friendlyHttpError(code), "Error HTTP $code") to "La API respondió con error."
+        }
         val response = JSONObject(body)
         val sources = response.optJSONArray("sources") ?: JSONArray()
         val source = if (sources.length() > 0) sources.optJSONObject(0)?.optString("title", "Documento") ?: "Documento" else "Sin fuentes"
         ChatLine(question, response.optString("answer", "La API no devolvió una respuesta."), source) to "Respuesta recibida de la API."
     } catch (failure: Exception) {
-        ChatLine(question, "No se pudo conectar a la API: ${failure.message ?: "error de red"}. Puedes seguir usando el modo demo.", "Error de conexión") to "La API no respondió. Revisa la URL y el token."
+        ChatLine(question, "${friendlyNetworkError(failure.message)} Puedes seguir usando el modo demo.", "Error de conexión") to "La API no respondió. Revisa la URL y el token."
     }
 }
 
