@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -176,13 +177,13 @@ private fun FeatureCard(eyebrow: String, title: String, body: String, accent: Co
     }
 }
 
-private data class ChatLine(val question: String, val answer: String, val source: String)
-
 @Composable
 private fun AssistantScreen(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    val lines = remember { mutableStateListOf<ChatLine>() }
+    val historyPrefs = remember { context.getSharedPreferences("nexthelp_assistant", Activity.MODE_PRIVATE) }
+    val lines = remember { mutableStateListOf<ChatLine>().apply { addAll(loadHistory(historyPrefs)) } }
+    var confirmClear by remember { mutableStateOf(false) }
     var question by remember { mutableStateOf("") }
     var apiBase by remember { mutableStateOf("") }
     var bearer by remember { mutableStateOf("") }
@@ -196,7 +197,12 @@ private fun AssistantScreen(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().imePadding().padding(18.dp)) {
-        TopBar("Asistente", onBack, trailing = { TextButton(onClick = { showSettings = !showSettings }) { Text("API", color = Mint) } })
+        TopBar("Asistente", onBack, trailing = {
+            Row {
+                if (lines.isNotEmpty()) TextButton(onClick = { confirmClear = true }) { Text("Borrar", color = Rose) }
+                TextButton(onClick = { showSettings = !showSettings }) { Text("API", color = Mint) }
+            }
+        })
         if (showSettings) {
             OutlinedTextField(apiBase, { apiBase = it }, label = { Text("URL base de API (opcional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Spacer(Modifier.height(7.dp))
@@ -245,7 +251,10 @@ private fun AssistantScreen(onBack: () -> Unit) {
                 status = "Preparando respuesta…"
                 scope.launch {
                     val result = if (apiBase.isBlank()) demoAnswer(prompt) else withContext(Dispatchers.IO) { callAssistantApi(apiBase, bearer, prompt) }
-                    lines.add(0, result.first)
+                    val updated = addToHistory(lines.toList(), result.first)
+                    lines.clear()
+                    lines.addAll(updated)
+                    saveHistory(historyPrefs, updated)
                     status = result.second
                     question = ""
                     busy = false
@@ -254,6 +263,23 @@ private fun AssistantScreen(onBack: () -> Unit) {
                 Text(if (busy) "Pensando…" else "Responder", fontWeight = FontWeight.Bold)
             }
         }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Borrar historial") },
+            text = { Text("Se eliminarán las ${lines.size} respuestas guardadas en este dispositivo.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    lines.clear()
+                    clearHistory(historyPrefs)
+                    status = "Historial borrado."
+                    confirmClear = false
+                }) { Text("Borrar", color = Rose) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
+        )
     }
 }
 
