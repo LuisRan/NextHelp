@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.floor
@@ -78,6 +79,13 @@ private fun hash(i: Int): Int {
  * Las coordenadas del estado (0..1) se convierten a píxeles virtuales de una cuadrícula de 96 de alto.
  */
 internal fun DrawScope.drawArcadeScene(state: ArcadeState) {
+    val (shakeX, shakeY) = shakeOffset(state.shake, state.distance)
+    val unit = size.height / VH
+    translate(left = shakeX * unit, top = shakeY * unit) { drawSceneContents(state) }
+    if (state.hurt > 0) drawRect(Color(0x44D8453C))
+}
+
+private fun DrawScope.drawSceneContents(state: ArcadeState) {
     val px = size.height / VH
     val vw = size.width / px
     val theme = themeFor(state.level)
@@ -198,7 +206,7 @@ internal fun DrawScope.drawArcadeScene(state: ArcadeState) {
     // Héroe.
     val heroX = state.playerX * vw
     val heroBottom = FEET_Y - state.jump * VH
-    sprite(heroSprite(state.running, state.jump, distance), heroX, heroBottom, CHAR_SCALE)
+    if (heroVisible(state.invuln)) sprite(heroSprite(state.running, state.jump, distance), heroX, heroBottom, CHAR_SCALE)
     if (state.shotFlash > 0) sprite("flash", heroX + 22f * CHAR_SCALE, heroBottom - 10f * CHAR_SCALE + 5f, 1.5f)
 
     // Enemigos y jefe.
@@ -215,7 +223,7 @@ internal fun DrawScope.drawArcadeScene(state: ArcadeState) {
             rect(bx, 16f, bw * (enemy.hp / total).coerceIn(0f, 1f), 5f, 0xFFE94F73)
         } else {
             val bob = if (floor(distance / 0.18f + enemy.x * 12f).toInt() % 2 == 0) 0f else -1f
-            sprite(enemySprite(distance, enemy.x), enemy.x * vw + 0.03f * vw - 9f * CHAR_SCALE, FEET_Y + bob, CHAR_SCALE)
+            sprite(enemySprite(distance, enemy.x, enemy.type), enemy.x * vw + 0.03f * vw - 9f * CHAR_SCALE, FEET_Y + bob, CHAR_SCALE)
         }
     }
 
