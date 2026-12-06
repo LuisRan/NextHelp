@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +77,9 @@ internal data class ArcadeState(
     val bossSpawned: Boolean = false,
     val riddle: Boolean = false,
     val paused: Boolean = false,
+    val distance: Float = 0f,
+    val shotFlash: Int = 0,
+    val explosions: List<Explosion> = emptyList(),
     val message: String = "Pulsa INICIAR para entrar a la ciudad."
 )
 
@@ -126,76 +130,7 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
         }
 
         Box(Modifier.fillMaxWidth().weight(1f).border(2.dp, brand.ink)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                val skyColor = when (state.level) {
-                    2 -> Color(0xFF302B45)
-                    3 -> Color(0xFF16313D)
-                    else -> Sky
-                }
-                val buildingColor = when (state.level) {
-                    2 -> Color(0xFF55414A)
-                    3 -> Color(0xFF28505A)
-                    else -> Building
-                }
-                drawRect(skyColor)
-                drawRect(Night.copy(alpha = .45f), topLeft = Offset.Zero, size = Size(w, h * .48f))
-                for (i in 0..17) {
-                    val sx = ((i * 83f + 27f) % w)
-                    val sy = ((i * 37f + 11f) % (h * .42f))
-                    drawRect(PixelCream.copy(alpha = .45f), Offset(sx, sy), Size(3f, 3f))
-                }
-                val parallax = (state.elapsed * 10f) % (w * .26f)
-                for (i in -1..5) {
-                    val x = i * (w * .26f) - parallax
-                    val height = h * (.2f + ((i + 7) % 3) * .055f)
-                    drawRect(buildingColor, Offset(x, h * .53f - height), Size(w * .2f, height))
-                    for (window in 0..3) drawRect(Gold.copy(alpha = .55f), Offset(x + 10 + window * 15, h * .53f - height + 14), Size(5f, 8f))
-                    if (state.level == 2) drawRect(Color(0xFF78545A), Offset(x + w * .15f, h * .53f - height - h * .08f), Size(w * .035f, h * .08f))
-                }
-                if (state.level == 3) {
-                    drawRect(Color(0xFF315C66), Offset(0f, h * .56f), Size(w, h * .08f))
-                    drawRect(Color(0xFFB7A17C), Offset(0f, h * .64f), Size(w, 3f))
-                    drawRect(Color(0xFFB7A17C), Offset(0f, h * .67f), Size(w, 2f))
-                }
-                drawRect(Ground, Offset(0f, h * .79f), Size(w, h * .21f))
-                drawRect(Color(0xFF80654B), Offset(0f, h * .79f), Size(w, 5f))
-                for (i in 0..14) drawRect(Color(0xFF5A5260), Offset(i * w / 14f, h * .94f), Size(24f, 5f))
-
-                val heroX = w * state.playerX
-                val heroBottom = h * (.79f - state.jump)
-                // Protagonista pixel-art original: chaqueta, rostro, cabello y rifle.
-                drawRect(HeroBlue, Offset(heroX, heroBottom - h * .19f), Size(w * .055f, h * .12f))
-                drawRect(HeroRed, Offset(heroX + w * .008f, heroBottom - h * .235f), Size(w * .04f, h * .045f))
-                drawRect(Color(0xFF342B38), Offset(heroX + w * .007f, heroBottom - h * .27f), Size(w * .042f, h * .04f))
-                drawRect(PixelCream, Offset(heroX + w * .017f, heroBottom - h * .225f), Size(w * .025f, h * .025f))
-                drawRect(Color(0xFF273042), Offset(heroX + w * .005f, heroBottom - h * .075f), Size(w * .02f, h * .075f))
-                drawRect(Color(0xFF273042), Offset(heroX + w * .034f, heroBottom - h * .075f), Size(w * .02f, h * .075f))
-                drawRect(Gold, Offset(heroX + w * .045f, heroBottom - h * .17f), Size(w * .075f, h * .025f))
-
-                state.enemies.forEach { enemy ->
-                    val ex = w * enemy.x
-                    val eh = if (enemy.boss) h * .39f else h * .18f
-                    val ew = if (enemy.boss) w * .12f else w * .06f
-                    val ey = h * .79f - eh
-                    drawRect(if (enemy.boss) Color(0xFF793A61) else Monster, Offset(ex, ey), Size(ew, eh))
-                    drawRect(Color(0xFF201D2A), Offset(ex + ew * .17f, ey - eh * .18f), Size(ew * .67f, eh * .2f))
-                    drawRect(Gold, Offset(ex + ew * .2f, ey + eh * .2f), Size(ew * .15f, eh * .08f))
-                    drawRect(Gold, Offset(ex + ew * .62f, ey + eh * .2f), Size(ew * .15f, eh * .08f))
-                    drawRect(Color(0xFF313040), Offset(ex + ew * .1f, h * .75f), Size(ew * .22f, h * .04f))
-                    drawRect(Color(0xFF313040), Offset(ex + ew * .67f, h * .75f), Size(ew * .22f, h * .04f))
-                    if (enemy.boss) {
-                        drawRect(Color(0xFF402840), Offset(w * .66f, h * .08f), Size(w * .27f, h * .035f))
-                        drawRect(Color(0xFFE94F73), Offset(w * .66f, h * .08f), Size(w * .27f * (enemy.hp / (8f + (state.cycle - 1) * 2f)).coerceIn(0f, 1f), h * .035f))
-                    }
-                }
-                state.bullets.forEach { bullet ->
-                    if (bullet.weapon == 3) drawRect(Color(0xFFFF784F).copy(alpha = .28f), Offset(w * (bullet.x - .025f), h * (bullet.y - .03f)), Size(w * .07f, h * .078f))
-                    drawRect(when (bullet.weapon) { 2 -> Color(0xFF77F1F4); 3 -> Color(0xFFFF784F); else -> Gold }, Offset(w * bullet.x, h * bullet.y), Size(w * if (bullet.weapon == 2) .065f else .035f, h * .018f))
-                }
-                drawRect(Color.White.copy(alpha = .12f), Offset(0f, h * .79f - 2), Size(w, 2f))
-            }
+            Canvas(Modifier.fillMaxSize().clipToBounds()) { drawArcadeScene(state) }
 
             Column(Modifier.align(Alignment.TopCenter).padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(state.message, style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
@@ -275,7 +210,7 @@ private fun stepArcade(old: ArcadeState): ArcadeState {
         if (enemy.boss) enemy.copy(x = (enemy.x - .0022f).coerceAtLeast(.69f))
         else enemy.copy(x = enemy.x - (.012f + old.cycle * .0014f))
     }
-    val bullets = old.bullets.map { it.copy(x = it.x + it.speed) }.filter { it.x < 1.1f }
+    val bullets = advanceBullets(old.bullets)
     val shots = resolveShots(enemies, bullets, old.score)
     val score = shots.score
     val remainingBullets = shots.bullets
@@ -306,14 +241,16 @@ private fun stepArcade(old: ArcadeState): ArcadeState {
     }
 
     val jump = (old.jump - .018f).coerceAtLeast(0f)
-    return old.copy(enemies = remainingEnemies, bullets = remainingBullets, elapsed = elapsed, spawnClock = spawnClock, level = level, score = score, lives = lives, jump = jump, bossSpawned = bossSpawned, message = message)
+    val explosions = advanceExplosions(old.explosions) + shots.kills.map { Explosion(it.x, big = it.boss) }
+    return old.copy(distance = old.distance + dt, shotFlash = (old.shotFlash - 1).coerceAtLeast(0), explosions = explosions, enemies = remainingEnemies, bullets = remainingBullets, elapsed = elapsed, spawnClock = spawnClock, level = level, score = score, lives = lives, jump = jump, bossSpawned = bossSpawned, message = message)
 }
 
-internal data class ShotResolution(val enemies: List<PixelEnemy>, val bullets: List<PixelBullet>, val score: Int)
+internal data class ShotResolution(val enemies: List<PixelEnemy>, val bullets: List<PixelBullet>, val score: Int, val kills: List<PixelEnemy> = emptyList())
 
 internal fun resolveShots(inputEnemies: List<PixelEnemy>, inputBullets: List<PixelBullet>, initialScore: Int): ShotResolution {
     val enemies = inputEnemies.toMutableList()
     val remainingBullets = mutableListOf<PixelBullet>()
+    val kills = mutableListOf<PixelEnemy>()
     var score = initialScore
     inputBullets.forEach { bullet ->
         val target = enemies.indexOfFirst { abs(it.x - bullet.x) < if (it.boss) .12f else .07f }
@@ -325,15 +262,15 @@ internal fun resolveShots(inputEnemies: List<PixelEnemy>, inputBullets: List<Pix
             affected.forEach { enemy ->
                 val index = enemies.indexOf(enemy)
                 if (index >= 0 && enemy.boss && enemy.hp > 2) enemies[index] = enemy.copy(hp = enemy.hp - 2)
-                else if (index >= 0) { enemies.removeAt(index); score += if (enemy.boss) 100 else 10 }
+                else if (index >= 0) { enemies.removeAt(index); kills.add(enemy); score += if (enemy.boss) 100 else 10 }
             }
         } else {
             val enemy = enemies[target]
             if (enemy.boss && enemy.hp > 1) enemies[target] = enemy.copy(hp = enemy.hp - 1)
-            else { enemies.removeAt(target); score += if (enemy.boss) 100 else 10 }
+            else { enemies.removeAt(target); kills.add(enemy); score += if (enemy.boss) 100 else 10 }
         }
     }
-    return ShotResolution(enemies, remainingBullets, score)
+    return ShotResolution(enemies, remainingBullets, score, kills)
 }
 
 private fun stageName(level: Int) = when (level) { 1 -> "Centro"; 2 -> "Fábrica"; else -> "Estación / Jefe" }

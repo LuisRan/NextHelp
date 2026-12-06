@@ -66,4 +66,18 @@ class ArcadeRulesTest {
 
         assertEquals(idle, fire(idle))
     }
+
+    @Test
+    fun bulletsAdvanceByTheirSpeed() {
+        val result = advanceBullets(listOf(PixelBullet(x = .30f, y = .76f, speed = .05f)))
+
+        assertEquals(.35f, result.single().x, 0.0001f)
+    }
+
+    @Test
+    fun bulletsDisappearBeyondTheirRange() {
+        val result = advanceBullets(listOf(PixelBullet(x = BULLET_MAX_X - .01f, y = .76f, speed = .05f)))
+
+        assertTrue(result.isEmpty())
+    }
 }
