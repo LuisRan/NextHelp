@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -83,10 +85,20 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
     val latestState by rememberUpdatedState(state)
     val latestOnState by rememberUpdatedState(onState)
     val context = LocalContext.current
+    // En segundo plano Compose no recompone, así que `latestState` queda desactualizado y el bucle de abajo
+    // sobrescribiría la pausa con un paso de la partida vieja. Esta bandera detiene el bucle de inmediato.
+    val inBackground = remember { AtomicBoolean(false) }
     DisposableEffect(context) {
         val owner = context as? LifecycleOwner
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) latestOnState(pauseIfRunning(latestState))
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    inBackground.set(true)
+                    latestOnState(pauseIfRunning(latestState))
+                }
+                Lifecycle.Event.ON_RESUME -> inBackground.set(false)
+                else -> Unit
+            }
         }
         owner?.lifecycle?.addObserver(observer)
         onDispose { owner?.lifecycle?.removeObserver(observer) }
@@ -95,6 +107,7 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
     LaunchedEffect(state.running, state.finished, state.riddle) {
         while (state.running && !state.finished && !state.riddle) {
             delay(50)
+            if (inBackground.get()) break
             onState(stepArcade(latestState))
         }
     }
