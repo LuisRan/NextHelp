@@ -19,6 +19,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -93,18 +94,30 @@ private val BrandTypography = Typography(
 )
 
 @Composable
-internal fun NextHelpTheme(content: @Composable () -> Unit) {
-    val palette = LightPalette
+internal fun NextHelpTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+    val palette = if (darkTheme) DarkPalette else LightPalette
     val colors = remember(palette) { BrandColors(palette) }
-    val scheme = lightColorScheme(
-        primary = colors.action, onPrimary = colors.onAction,
-        secondary = colors.inkSoft, onSecondary = colors.ground,
-        background = colors.ground, onBackground = colors.ink,
-        surface = colors.ground, onSurface = colors.ink,
-        surfaceVariant = colors.groundRaised, onSurfaceVariant = colors.inkSoft,
-        surfaceContainer = colors.groundRaised, surfaceContainerHigh = colors.groundRaised,
-        outline = colors.ink, outlineVariant = colors.inkSoft,
-    )
+    val scheme = if (darkTheme) {
+        darkColorScheme(
+            primary = colors.action, onPrimary = colors.onAction,
+            secondary = colors.inkSoft, onSecondary = colors.ground,
+            background = colors.ground, onBackground = colors.ink,
+            surface = colors.ground, onSurface = colors.ink,
+            surfaceVariant = colors.groundRaised, onSurfaceVariant = colors.inkSoft,
+            surfaceContainer = colors.groundRaised, surfaceContainerHigh = colors.groundRaised,
+            outline = colors.ink, outlineVariant = colors.inkSoft,
+        )
+    } else {
+        lightColorScheme(
+            primary = colors.action, onPrimary = colors.onAction,
+            secondary = colors.inkSoft, onSecondary = colors.ground,
+            background = colors.ground, onBackground = colors.ink,
+            surface = colors.ground, onSurface = colors.ink,
+            surfaceVariant = colors.groundRaised, onSurfaceVariant = colors.inkSoft,
+            surfaceContainer = colors.groundRaised, surfaceContainerHigh = colors.groundRaised,
+            outline = colors.ink, outlineVariant = colors.inkSoft,
+        )
+    }
     CompositionLocalProvider(LocalBrandColors provides colors) {
         MaterialTheme(colorScheme = scheme, typography = BrandTypography) {
             CompositionLocalProvider(LocalTextStyle provides BrandType.body.copy(color = colors.ink)) { content() }
