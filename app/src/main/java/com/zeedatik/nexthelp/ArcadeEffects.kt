@@ -25,9 +25,10 @@ internal fun heroSprite(running: Boolean, jump: Float, distance: Float): String 
 }
 
 /** Cuadro de un enemigo: camina alternando pasos; [x] desfasa a cada uno para que no marchen al unísono. */
-internal fun enemySprite(distance: Float, x: Float): String {
+internal fun enemySprite(distance: Float, x: Float, type: Int = ENEMY_NORMAL): String {
     val phase = floor(distance / 0.18f + x * 12f).toInt()
-    return if (Math.floorMod(phase, 2) == 0) "enemy_a" else "enemy_b"
+    val prefix = when (type) { ENEMY_RUNNER -> "enemy_runner_"; ENEMY_TANK -> "enemy_tank_"; else -> "enemy_" }
+    return prefix + if (Math.floorMod(phase, 2) == 0) "a" else "b"
 }
 
 internal fun bossSprite(distance: Float): String =

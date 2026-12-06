@@ -189,9 +189,19 @@ def explosion(frame):
     ]
     return sizes[frame]
 
+
+def recolor(rows, mapping):
+    return [''.join(mapping.get(ch, ch) for ch in row) for row in rows]
+
+# Corredor: piel morada y pantalón rojo (rápido). Blindado: chaleco de metal (resiste 3 impactos).
+RUNNER_MAP = {'g': 'p', 'G': 'P', 'H': 'P', 'B': 'R', 'V': 'P', 'v': 'p'}
+TANK_MAP = {'v': 'W', 'V': 'D', 'B': 'D', 'e': 'y'}
+
 SPRITES = {
  'hero_idle': hero('idle'), 'hero_run1': hero('run1'), 'hero_run2': hero('run2'), 'hero_jump': hero('jump'),
  'enemy_a': enemy('a'), 'enemy_b': enemy('b'),
+ 'enemy_runner_a': recolor(enemy('a'), RUNNER_MAP), 'enemy_runner_b': recolor(enemy('b'), RUNNER_MAP),
+ 'enemy_tank_a': recolor(enemy('a'), TANK_MAP), 'enemy_tank_b': recolor(enemy('b'), TANK_MAP),
  'boss_a': boss(0), 'boss_b': boss(1),
  'bullet_pistol': BULLET_PISTOL, 'bullet_pellet': BULLET_PELLET, 'bullet_ray': BULLET_RAY, 'grenade': GRENADE,
  'flash': FLASH,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -24,6 +25,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -32,10 +36,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -46,6 +54,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Colores de la marca en formato Compose. Se leen con `Brand.colors`. */
 internal class BrandColors(p: BrandPalette) {
@@ -142,12 +153,16 @@ internal fun BrandButton(
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp),
+    repeatEveryMs: Long? = null,
 ) {
     val c = Brand.colors
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(140, easing = PressEasing), label = "press")
+    var holding by remember { mutableStateOf(false) }
+    val latestClick by rememberUpdatedState(onClick)
+    val pressedNow = pressed || holding
+    val scale by animateFloatAsState(if (pressedNow) 0.97f else 1f, tween(140, easing = PressEasing), label = "press")
     val (fill, pressedFill, content) = when (kind) {
         ButtonKind.Primary -> Triple(c.action, c.actionHover, c.onAction)
         ButtonKind.Quiet -> Triple(c.groundRaised, c.groundRaised, c.ink)
@@ -158,9 +173,29 @@ internal fun BrandButton(
             .scale(scale)
             .alpha(if (enabled) 1f else 0.4f)
             .defaultMinSize(minHeight = minHeight, minWidth = 48.dp)
-            .background(if (pressed) pressedFill else fill, RectangleShape)
+            .background(if (pressedNow) pressedFill else fill, RectangleShape)
             .then(if (focused) Modifier.border(3.dp, c.ink) else Modifier)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(
+                if (repeatEveryMs != null && enabled) {
+                    // Mantener pulsado repite la acción (disparo automático): una al tocar y luego cada [repeatEveryMs].
+                    Modifier
+                        .semantics(mergeDescendants = true) { role = Role.Button; onClick { latestClick(); true } }
+                        .pointerInput(repeatEveryMs) {
+                            detectTapGestures(onPress = {
+                                holding = true
+                                latestClick()
+                                coroutineScope {
+                                    val job = launch { while (true) { delay(repeatEveryMs); latestClick() } }
+                                    tryAwaitRelease()
+                                    job.cancel()
+                                }
+                                holding = false
+                            })
+                        }
+                } else {
+                    Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                }
+            )
             .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {

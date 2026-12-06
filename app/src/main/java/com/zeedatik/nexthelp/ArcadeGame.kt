@@ -52,7 +52,7 @@ private val Monster = Color(0xFFB84F64)
 private val Gold = Color(0xFFFFC857)
 private val PixelCream = Color(0xFFFFE5B0)
 
-internal data class PixelEnemy(val x: Float, val hp: Int = 1, val boss: Boolean = false)
+internal data class PixelEnemy(val x: Float, val hp: Int = 1, val boss: Boolean = false, val type: Int = ENEMY_NORMAL)
 internal data class PixelBullet(
     val x: Float,
     val y: Float,
@@ -80,6 +80,11 @@ internal data class ArcadeState(
     val distance: Float = 0f,
     val shotFlash: Int = 0,
     val explosions: List<Explosion> = emptyList(),
+    val combo: Int = 1,
+    val comboTimer: Float = 0f,
+    val invuln: Int = 0,
+    val hurt: Int = 0,
+    val shake: Int = 0,
     val message: String = "Pulsa INICIAR para entrar a la ciudad."
 )
 
@@ -126,7 +131,7 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
             }
             BrandButton(if (state.paused) "Seguir" else "Pausa", onClick = { onState(togglePause(state)) }, kind = ButtonKind.Quiet, enabled = state.running || state.paused, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
             Spacer(Modifier.width(12.dp))
-            Text("Puntos ${state.score} · Vidas ${state.lives.coerceAtLeast(0)}", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = brand.ink)
+            Text("Puntos ${state.score} · ${if (state.combo > 1) "Combo x${state.combo} · " else ""}Vidas ${state.lives.coerceAtLeast(0)}", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = brand.ink)
         }
 
         Box(Modifier.fillMaxWidth().weight(1f).border(2.dp, brand.ink)) {
@@ -156,7 +161,7 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
             GameButton("Der.", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX + .055f).coerceAtMost(.52f))) }
             GameButton("Salto", Modifier.weight(1.2f), enabled = state.running) { onState(startJump(state)) }
             GameButton(weaponName(state.weapon), Modifier.weight(1.15f), enabled = state.running) { onState(state.copy(weapon = (state.weapon + 1) % 4, message = "Arma: ${weaponName((state.weapon + 1) % 4)}")) }
-            GameButton("Disparo", Modifier.weight(1.35f), enabled = state.running, primary = true) { onState(fire(state)) }
+            GameButton("Disparo", Modifier.weight(1.35f), enabled = state.running, primary = true, repeatMs = fireIntervalMs(state.weapon)) { latestOnState(fire(latestState)) }
         }
         Text("Toca varias veces para avanzar. Cambia de arma con el botón central.", style = BrandType.label, color = brand.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
@@ -185,11 +190,11 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
 }
 
 @Composable
-private fun GameButton(label: String, modifier: Modifier, enabled: Boolean, primary: Boolean = false, onClick: () -> Unit) {
+private fun GameButton(label: String, modifier: Modifier, enabled: Boolean, primary: Boolean = false, repeatMs: Long? = null, onClick: () -> Unit) {
     BrandButton(
         label, onClick = onClick, modifier = modifier,
         kind = if (primary) ButtonKind.Primary else ButtonKind.Quiet,
-        enabled = enabled, minHeight = 56.dp, contentPadding = PaddingValues(horizontal = 4.dp),
+        enabled = enabled, minHeight = 56.dp, contentPadding = PaddingValues(horizontal = 4.dp), repeatEveryMs = repeatMs,
     )
 }
 
@@ -208,18 +213,21 @@ private fun stepArcade(old: ArcadeState): ArcadeState {
     val hadBoss = old.enemies.any { it.boss }
     val enemies = old.enemies.map { enemy ->
         if (enemy.boss) enemy.copy(x = (enemy.x - .0022f).coerceAtLeast(.69f))
-        else enemy.copy(x = enemy.x - (.012f + old.cycle * .0014f))
+        else enemy.copy(x = enemy.x - enemySpeed(enemy.type, old.cycle))
     }
     val bullets = advanceBullets(old.bullets)
     val shots = resolveShots(enemies, bullets, old.score)
-    val score = shots.score
     val remainingBullets = shots.bullets
     var lives = old.lives
+    var hit = false
     val remainingEnemies = mutableListOf<PixelEnemy>()
     shots.enemies.forEach { enemy ->
-        if (!enemy.boss && enemy.x < old.playerX + .065f && enemy.x > old.playerX - .02f && old.jump < .07f) lives -= 1
+        val touching = !enemy.boss && enemy.x < old.playerX + .065f && enemy.x > old.playerX - .02f && old.jump < .07f
+        if (touching && old.invuln == 0) { lives -= 1; hit = true }
         else if (enemy.x > -.1f || enemy.boss) remainingEnemies.add(enemy)
     }
+    val combo = applyCombo(old.combo, old.comboTimer, shots.kills.size, shots.score - old.score, dt)
+    val score = shots.score + combo.bonus
     if (lives <= 0) return old.copy(running = false, finished = true, lives = 0, score = score, message = "Te alcanzaron. Puntaje: $score")
 
     var spawnClock = old.spawnClock + dt
@@ -231,8 +239,9 @@ private fun stepArcade(old: ArcadeState): ArcadeState {
         elapsed = stageLength
         spawnClock = 0f
         bossSpawned = true
-    } else if (!(level == 3 && elapsed >= stageLength) && spawnClock > (1.55f / (1f + (old.cycle - 1) * .18f)).coerceAtLeast(.48f)) {
-        remainingEnemies.add(PixelEnemy(1.04f, hp = 1 + if (old.cycle > 4 && Random.nextFloat() < .3f) 1 else 0))
+    } else if (!(level == 3 && elapsed >= stageLength) && spawnClock > spawnInterval(old.cycle)) {
+        val type = pickEnemyType(Random.nextFloat(), level, old.cycle)
+        remainingEnemies.add(PixelEnemy(1.04f, hp = enemyHp(type, old.cycle, Random.nextFloat()), type = type))
         spawnClock = 0f
     }
 
@@ -242,7 +251,14 @@ private fun stepArcade(old: ArcadeState): ArcadeState {
 
     val jump = (old.jump - .018f).coerceAtLeast(0f)
     val explosions = advanceExplosions(old.explosions) + shots.kills.map { Explosion(it.x, big = it.boss) }
-    return old.copy(distance = old.distance + dt, shotFlash = (old.shotFlash - 1).coerceAtLeast(0), explosions = explosions, enemies = remainingEnemies, bullets = remainingBullets, elapsed = elapsed, spawnClock = spawnClock, level = level, score = score, lives = lives, jump = jump, bossSpawned = bossSpawned, message = message)
+    val comboNow = if (hit) 1 else combo.combo
+    val comboTimer = if (hit) 0f else combo.timer
+    return old.copy(
+        combo = comboNow, comboTimer = comboTimer,
+        invuln = if (hit) INVULN_TICKS else (old.invuln - 1).coerceAtLeast(0),
+        hurt = if (hit) 4 else (old.hurt - 1).coerceAtLeast(0),
+        shake = nextShake(old.shake, shots.kills, hit),
+        distance = old.distance + dt, shotFlash = (old.shotFlash - 1).coerceAtLeast(0), explosions = explosions, enemies = remainingEnemies, bullets = remainingBullets, elapsed = elapsed, spawnClock = spawnClock, level = level, score = score, lives = lives, jump = jump, bossSpawned = bossSpawned, message = message)
 }
 
 internal data class ShotResolution(val enemies: List<PixelEnemy>, val bullets: List<PixelBullet>, val score: Int, val kills: List<PixelEnemy> = emptyList())
@@ -261,12 +277,12 @@ internal fun resolveShots(inputEnemies: List<PixelEnemy>, inputBullets: List<Pix
             val affected = enemies.filter { abs(it.x - impactX) <= bullet.blastRadius }
             affected.forEach { enemy ->
                 val index = enemies.indexOf(enemy)
-                if (index >= 0 && enemy.boss && enemy.hp > 2) enemies[index] = enemy.copy(hp = enemy.hp - 2)
+                if (index >= 0 && enemy.hp > 2) enemies[index] = enemy.copy(hp = enemy.hp - 2)
                 else if (index >= 0) { enemies.removeAt(index); kills.add(enemy); score += if (enemy.boss) 100 else 10 }
             }
         } else {
             val enemy = enemies[target]
-            if (enemy.boss && enemy.hp > 1) enemies[target] = enemy.copy(hp = enemy.hp - 1)
+            if (enemy.hp > 1) enemies[target] = enemy.copy(hp = enemy.hp - 1)
             else { enemies.removeAt(target); kills.add(enemy); score += if (enemy.boss) 100 else 10 }
         }
     }
