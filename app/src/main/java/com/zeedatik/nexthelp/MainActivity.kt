@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,25 +24,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -52,11 +45,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -66,19 +58,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Ink = Color(0xFF10141F)
-private val Panel = Color(0xFF1A2232)
-private val Mint = Color(0xFF70E1C1)
-private val Amber = Color(0xFFFFC857)
-private val Rose = Color(0xFFFF7188)
-private val Muted = Color(0xFF9BA8BC)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         )
         setContent { NextHelpApp() }
     }
@@ -101,8 +86,8 @@ private fun NextHelpApp() {
     var bestCycle by remember { mutableStateOf(prefs.getInt("best_cycle", 1)) }
     BackHandler(page != Page.Home) { page = Page.Home }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Mint, surface = Ink)) {
-        Surface(Modifier.fillMaxSize(), color = Ink) {
+    NextHelpTheme {
+        Surface(Modifier.fillMaxSize(), color = Brand.colors.ground) {
             Box(Modifier.fillMaxSize().systemBarsPadding()) {
                 when (page) {
                     Page.Home -> HomeScreen(
@@ -131,55 +116,43 @@ private fun NextHelpApp() {
 @Composable
 private fun HomeScreen(bestScore: Int, bestCycle: Int, openAssistant: () -> Unit, openGame: () -> Unit) {
     val uriHandler = LocalUriHandler.current
+    val c = Brand.colors
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("ZEEDATIK  •  NEXTHELP", color = Mint, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text("Tu compañero\nde misión.", color = Color.White, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black)
-        Text("Asistencia para tus reuniones y un arcade para el descanso.", color = Muted, fontSize = 16.sp)
-
-        FeatureCard(
-            eyebrow = "ASISTENTE · DEMO LISTA",
-            title = "Prepárate para responder",
-            body = "Dicta o escribe una pregunta. Prueba respuestas de ejemplo o conecta tu API.",
-            accent = Mint,
-            action = "Abrir asistente",
-            onClick = openAssistant
-        )
-        FeatureCard(
-            eyebrow = "MINIJUEGO · ARCADE LATERAL",
-            title = "Cacería nocturna",
-            body = "Un protagonista, tres escenarios, armas, saltos y acertijos. Récord: $bestScore  ·  Ciclo: $bestCycle",
-            accent = Amber,
-            action = "Jugar ahora",
-            onClick = openGame
-        )
-        Text("La demo escrita y el juego funcionan sin conexión. El dictado depende del servicio de voz del dispositivo.", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        TextButton(
-            onClick = { uriHandler.openUri("https://github.com/LuisRan/NextHelp/blob/main/docs/legal/PRIVACY.android.es.md") },
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) { Text("Aviso de privacidad") }
-    }
-}
-
-@Composable
-private fun FeatureCard(eyebrow: String, title: String, body: String, accent: Color, action: String, onClick: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text(eyebrow, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text(body, color = Muted, fontSize = 14.sp, lineHeight = 19.sp)
-            Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Ink), shape = RoundedCornerShape(14.dp)) {
-                Text(action, fontWeight = FontWeight.Bold)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            NextHelpMark(size = 28.dp)
+            Text("NextHelp", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
         }
+        Spacer(Modifier.height(24.dp))
+        Text("Tu compañero de misión.", style = BrandType.display, color = c.ink)
+        Text("Asistencia para tus reuniones y un arcade para el descanso.", style = BrandType.body, color = c.inkSoft)
+
+        Spacer(Modifier.height(40.dp))
+        Text("Prepárate para responder", style = BrandType.title, color = c.ink)
+        Text("Dicta o escribe una pregunta. Prueba respuestas de ejemplo o conecta tu API.", style = BrandType.body, color = c.inkSoft)
+        BrandButton("Abrir asistente", onClick = openAssistant)
+
+        Spacer(Modifier.height(40.dp))
+        // Único campo oscuro de la pantalla.
+        Column(Modifier.fillMaxWidth().background(c.field).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Cacería nocturna", style = BrandType.title, color = c.onField)
+            Text("Un protagonista, tres escenarios, armas, saltos y acertijos.", style = BrandType.body, color = c.onFieldSoft)
+            Text("Récord $bestScore · Ciclo $bestCycle", style = BrandType.label, color = c.onField)
+            BrandButton("Jugar ahora", onClick = openGame, kind = ButtonKind.OnField)
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Text("La demo escrita y el juego funcionan sin conexión. El dictado depende del servicio de voz del dispositivo.", style = BrandType.label, color = c.inkSoft)
+        BrandLink("Aviso de privacidad", onClick = { uriHandler.openUri("https://github.com/LuisRan/NextHelp/blob/main/docs/legal/PRIVACY.android.es.md") })
     }
 }
 
 @Composable
 private fun AssistantScreen(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val c = Brand.colors
     val scope = rememberCoroutineScope()
     val historyPrefs = remember { context.getSharedPreferences("nexthelp_assistant", Activity.MODE_PRIVATE) }
     val lines = remember { mutableStateListOf<ChatLine>().apply { addAll(loadHistory(historyPrefs)) } }
@@ -196,46 +169,48 @@ private fun AssistantScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding().padding(18.dp)) {
-        TopBar("Asistente", onBack, trailing = {
-            Row {
-                if (lines.isNotEmpty()) TextButton(onClick = { confirmClear = true }) { Text("Borrar", color = Rose) }
-                TextButton(onClick = { showSettings = !showSettings }) { Text("API", color = Mint) }
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BrandLink("Volver", onBack)
+            Spacer(Modifier.weight(1f))
+            if (lines.isNotEmpty()) {
+                BrandButton("Borrar", onClick = { confirmClear = true }, kind = ButtonKind.Quiet, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
+                Spacer(Modifier.width(8.dp))
             }
-        })
-        if (showSettings) {
-            OutlinedTextField(apiBase, { apiBase = it }, label = { Text("URL base de API (opcional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Spacer(Modifier.height(7.dp))
-            OutlinedTextField(bearer, { bearer = it }, label = { Text("Token de sesión (no se guarda)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Text("La API debe implementar POST /v1/assistant/answer. El token solo vive en memoria mientras esta pantalla está abierta.", color = Muted, fontSize = 12.sp)
-            Text("Al pulsar Responder, tu pregunta y el token opcional se envían al servidor que configures.", color = Muted, fontSize = 12.sp)
+            BrandButton("API", onClick = { showSettings = !showSettings }, kind = ButtonKind.Quiet, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Text("Pregunta sobre tu reunión", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(status, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 10.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(8.dp))
+        if (showSettings) {
+            BrandField(apiBase, { apiBase = it }, "URL base de API (opcional)", Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            BrandField(bearer, { bearer = it }, "Token de sesión (no se guarda)", Modifier.fillMaxWidth(), singleLine = true)
+            Text("La API debe implementar POST /v1/assistant/answer. El token solo vive en memoria mientras esta pantalla está abierta.", style = BrandType.label, color = c.inkSoft, modifier = Modifier.padding(top = 8.dp))
+            Text("Al pulsar Responder, tu pregunta y el token opcional se envían al servidor que configures.", style = BrandType.label, color = c.inkSoft, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(8.dp))
+        }
+        Text("Pregunta sobre tu reunión", style = BrandType.headline, color = c.ink)
+        Text(status, style = BrandType.label, color = c.inkSoft, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(lines) { line ->
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Tú · ${line.question}", color = Mint, fontWeight = FontWeight.SemiBold)
-                        Text(line.answer, color = Color.White)
-                        Text("Fuente: ${line.source}", color = Amber, fontSize = 12.sp)
-                    }
+                Column(Modifier.fillMaxWidth().background(c.groundRaised).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Tú · ${line.question}", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                    Text(line.answer, style = BrandType.body, color = c.ink)
+                    Text("Fuente: ${line.source}", style = BrandType.label, color = c.inkSoft)
                 }
             }
             if (lines.isEmpty()) item {
-                Text("Prueba con una pregunta como: “¿Qué sigue en el plan del proyecto?”", color = Muted, modifier = Modifier.padding(top = 18.dp))
+                Text("Prueba con una pregunta como: “¿Qué sigue en el plan del proyecto?”", style = BrandType.body, color = c.inkSoft, modifier = Modifier.padding(top = 8.dp))
             }
         }
-        OutlinedTextField(
+        BrandField(
             question,
             { question = it.take(MAX_QUESTION_LENGTH) },
-            label = { Text("Escribe una pregunta…") },
-            supportingText = { Text("${question.length}/$MAX_QUESTION_LENGTH", color = Muted) },
-            modifier = Modifier.fillMaxWidth()
+            "Escribe una pregunta…",
+            Modifier.fillMaxWidth(),
+            supporting = "${question.length}/$MAX_QUESTION_LENGTH"
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BrandButton("Dictar", kind = ButtonKind.Quiet, onClick = {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
@@ -243,10 +218,10 @@ private fun AssistantScreen(onBack: () -> Unit) {
                     putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 }
                 runCatching { speechLauncher.launch(intent) }.onFailure { status = "No hay reconocimiento de voz disponible en este dispositivo." }
-            }) { Text("🎙 Dictar", color = Mint) }
-            Button(enabled = !busy, onClick = {
+            })
+            BrandButton(if (busy) "Pensando…" else "Responder", enabled = !busy, onClick = {
                 val prompt = question.trim()
-                if (prompt.isBlank()) { status = "Escribe o dicta una pregunta para continuar."; return@Button }
+                if (prompt.isBlank()) { status = "Escribe o dicta una pregunta para continuar."; return@BrandButton }
                 busy = true
                 status = "Preparando respuesta…"
                 scope.launch {
@@ -259,28 +234,60 @@ private fun AssistantScreen(onBack: () -> Unit) {
                     question = ""
                     busy = false
                 }
-            }, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink), shape = RoundedCornerShape(14.dp)) {
-                Text(if (busy) "Pensando…" else "Responder", fontWeight = FontWeight.Bold)
-            }
+            })
         }
     }
 
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Borrar historial") },
-            text = { Text("Se eliminarán las ${lines.size} respuestas guardadas en este dispositivo.") },
+            shape = RectangleShape,
+            containerColor = c.ground,
+            title = { Text("Borrar historial", style = BrandType.title, color = c.ink) },
+            text = { Text("Se eliminarán las ${lines.size} respuestas guardadas en este dispositivo.", style = BrandType.body, color = c.ink) },
             confirmButton = {
-                TextButton(onClick = {
+                BrandButton("Borrar", onClick = {
                     lines.clear()
                     clearHistory(historyPrefs)
                     status = "Historial borrado."
                     confirmClear = false
-                }) { Text("Borrar", color = Rose) }
+                })
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
+            dismissButton = { BrandButton("Cancelar", kind = ButtonKind.Quiet, onClick = { confirmClear = false }) }
         )
     }
+}
+
+/** Campo de texto de la marca: esquinas rectas, contorno carbón, etiqueta y contador en Inter. */
+@Composable
+private fun BrandField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = false,
+    supporting: String? = null,
+) {
+    val c = Brand.colors
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        singleLine = singleLine,
+        shape = RectangleShape,
+        textStyle = BrandType.body.copy(color = c.ink),
+        label = { Text(label, style = BrandType.label) },
+        supportingText = supporting?.let { { Text(it, style = BrandType.label, color = c.inkSoft) } },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = c.ink,
+            unfocusedBorderColor = c.inkSoft,
+            focusedLabelColor = c.ink,
+            unfocusedLabelColor = c.inkSoft,
+            cursorColor = c.ink,
+            focusedTextColor = c.ink,
+            unfocusedTextColor = c.ink,
+        ),
+    )
 }
 
 private fun demoAnswer(question: String): Pair<ChatLine, String> {
@@ -327,13 +334,3 @@ private fun callAssistantApi(base: String, token: String, question: String): Pai
         ChatLine(question, "${friendlyNetworkError(failure.message)} Puedes seguir usando el modo demo.", "Error de conexión") to "La API no respondió. Revisa la URL y el token."
     }
 }
-
-@Composable
-private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack) { Text("‹", color = Mint, fontSize = 30.sp) }
-        Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        trailing()
-    }
-}
-

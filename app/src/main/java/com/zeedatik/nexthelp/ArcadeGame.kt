@@ -7,18 +7,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -112,20 +111,21 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Night).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val brand = Brand.colors
+    Column(Modifier.fillMaxSize().background(brand.ground).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹", color = Color(0xFF70E1C1), fontSize = 29.sp) }
+            BrandButton("Volver", onClick = onBack, kind = ButtonKind.Quiet, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("CACERÍA NOCTURNA", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
-                Text("Ciclo ${state.cycle} · ${stageName(state.level)} · ${weaponName(state.weapon)}", color = Color(0xFFB0BBD0), fontSize = 12.sp)
+                Text("Cacería nocturna", style = BrandType.title, color = brand.ink)
+                Text("Ciclo ${state.cycle} · ${stageName(state.level)} · ${weaponName(state.weapon)}", style = BrandType.label, color = brand.inkSoft)
             }
-            TextButton(enabled = state.running || state.paused, onClick = { onState(togglePause(state)) }) {
-                Text(if (state.paused) "SEGUIR" else "PAUSA", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
-            }
-            Text("★ ${state.score}   ♥ ${"■".repeat(state.lives.coerceAtLeast(0))}", color = PixelCream, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            BrandButton(if (state.paused) "Seguir" else "Pausa", onClick = { onState(togglePause(state)) }, kind = ButtonKind.Quiet, enabled = state.running || state.paused, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("Puntos ${state.score} · Vidas ${state.lives.coerceAtLeast(0)}", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = brand.ink)
         }
 
-        Box(Modifier.fillMaxWidth().weight(1f).border(2.dp, Color(0xFF53627E), RoundedCornerShape(12.dp))) {
+        Box(Modifier.fillMaxWidth().weight(1f).border(2.dp, brand.ink)) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
@@ -198,48 +198,51 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
             }
 
             Column(Modifier.align(Alignment.TopCenter).padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(state.message, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(state.message, style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
                 if (!state.running && !state.finished && !state.paused) {
-                    Button(onClick = { onState(state.copy(running = true, message = "¡Avanza! Los enemigos ya vienen.")) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) { Text("INICIAR") }
+                    BrandButton("Iniciar", kind = ButtonKind.OnField, onClick = { onState(state.copy(running = true, message = "¡Avanza! Los enemigos ya vienen.")) })
                 }
                 if (state.finished) {
-                    Button(onClick = {
+                    BrandButton("Reintentar", kind = ButtonKind.OnField, onClick = {
                         onGameOver(state.score, state.cycle)
                         onState(ArcadeState(running = true, message = "Nueva partida. ¡Buena suerte!"))
-                    }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) { Text("REINTENTAR") }
+                    })
                 }
             }
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Nivel ${state.level}/3", color = Color.White, fontWeight = FontWeight.Bold)
-            Text("Más enemigos cada ciclo", color = Color(0xFFB0BBD0), fontSize = 11.sp)
+            Text("Nivel ${state.level} de 3", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = brand.ink)
+            Text("Más enemigos cada ciclo", style = BrandType.label, color = brand.inkSoft)
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            GameButton("◀", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX - .055f).coerceAtLeast(.04f))) }
-            GameButton("▶", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX + .055f).coerceAtMost(.52f))) }
-            GameButton("SALTO", Modifier.weight(1.2f), enabled = state.running) { onState(startJump(state)) }
-            GameButton("${weaponShort(state.weapon)}", Modifier.weight(1.15f), enabled = state.running) { onState(state.copy(weapon = (state.weapon + 1) % 4, message = "Arma: ${weaponName((state.weapon + 1) % 4)}")) }
-            GameButton("DISPARO", Modifier.weight(1.35f), enabled = state.running) { onState(fire(state)) }
+            GameButton("Izq.", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX - .055f).coerceAtLeast(.04f))) }
+            GameButton("Der.", Modifier.weight(1f), enabled = state.running) { onState(state.copy(playerX = (state.playerX + .055f).coerceAtMost(.52f))) }
+            GameButton("Salto", Modifier.weight(1.2f), enabled = state.running) { onState(startJump(state)) }
+            GameButton(weaponName(state.weapon), Modifier.weight(1.15f), enabled = state.running) { onState(state.copy(weapon = (state.weapon + 1) % 4, message = "Arma: ${weaponName((state.weapon + 1) % 4)}")) }
+            GameButton("Disparo", Modifier.weight(1.35f), enabled = state.running, primary = true) { onState(fire(state)) }
         }
-        Text("Toque varias veces para avanzar. Cambia de arma con el botón central.", color = Color(0xFF8794AA), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text("Toca varias veces para avanzar. Cambia de arma con el botón central.", style = BrandType.label, color = brand.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 
     if (state.riddle) {
+        val lose = { onState(state.copy(riddle = false, running = false, finished = true, message = "Respuesta incorrecta. Fin de la partida.")) }
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("El guardián de la salida") },
-            text = { Text("Tengo calles pero no autos, ríos pero no agua y fronteras pero no guardias. ¿Qué soy?") },
+            shape = RectangleShape,
+            containerColor = brand.ground,
+            title = { Text("El guardián de la salida", style = BrandType.title, color = brand.ink) },
+            text = { Text("Tengo calles pero no autos, ríos pero no agua y fronteras pero no guardias. ¿Qué soy?", style = BrandType.body, color = brand.ink) },
             confirmButton = {
-                TextButton(onClick = {
+                BrandButton("Un mapa", onClick = {
                     onState(ArcadeState(running = true, score = state.score + 100, cycle = state.cycle + 1, message = "¡Correcto! Comienza un nuevo ciclo."))
-                }) { Text("UN MAPA") }
+                })
             },
             dismissButton = {
-                Column {
-                    TextButton(onClick = { onState(state.copy(riddle = false, running = false, finished = true, message = "Respuesta incorrecta. Fin de la partida.")) }) { Text("UN RELOJ") }
-                    TextButton(onClick = { onState(state.copy(riddle = false, running = false, finished = true, message = "Respuesta incorrecta. Fin de la partida.")) }) { Text("UNA LLAVE") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BrandButton("Un reloj", kind = ButtonKind.Quiet, onClick = { lose() })
+                    BrandButton("Una llave", kind = ButtonKind.Quiet, onClick = { lose() })
                 }
             }
         )
@@ -247,10 +250,12 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
 }
 
 @Composable
-private fun GameButton(label: String, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.height(54.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF293750), contentColor = Color.White, disabledContainerColor = Color(0xFF1B2639), disabledContentColor = Color(0xFF67748B)), contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp)) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Black)
-    }
+private fun GameButton(label: String, modifier: Modifier, enabled: Boolean, primary: Boolean = false, onClick: () -> Unit) {
+    BrandButton(
+        label, onClick = onClick, modifier = modifier,
+        kind = if (primary) ButtonKind.Primary else ButtonKind.Quiet,
+        enabled = enabled, minHeight = 56.dp, contentPadding = PaddingValues(horizontal = 4.dp),
+    )
 }
 
 private fun stepArcade(old: ArcadeState): ArcadeState {
@@ -333,4 +338,3 @@ internal fun resolveShots(inputEnemies: List<PixelEnemy>, inputBullets: List<Pix
 
 private fun stageName(level: Int) = when (level) { 1 -> "Centro"; 2 -> "Fábrica"; else -> "Estación / Jefe" }
 private fun weaponName(weapon: Int) = when (weapon) { 1 -> "Escopeta"; 2 -> "Rayo"; 3 -> "Granada"; else -> "Pistola" }
-private fun weaponShort(weapon: Int) = when (weapon) { 1 -> "ESCOPETA"; 2 -> "RAYO"; 3 -> "GRANADA"; else -> "PISTOLA" }
