@@ -79,6 +79,8 @@ private fun hash(i: Int): Int {
  * Las coordenadas del estado (0..1) se convierten a píxeles virtuales de una cuadrícula de 96 de alto.
  */
 internal fun DrawScope.drawArcadeScene(state: ArcadeState) {
+    // Durante el cambio de orientación el lienzo puede medir 0 en algún cuadro; dividir entre ese tamaño produce NaN y cierra la app.
+    if (size.width <= 0f || size.height <= 0f) return
     val (shakeX, shakeY) = shakeOffset(state.shake, state.distance)
     val unit = size.height / VH
     translate(left = shakeX * unit, top = shakeY * unit) { drawSceneContents(state) }

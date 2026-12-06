@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -111,6 +113,19 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
         owner?.lifecycle?.addObserver(observer)
         onDispose { owner?.lifecycle?.removeObserver(observer) }
     }
+    // Audio: efectos por evento y un tema de música por escenario; se silencia desde la cabecera y se recuerda.
+    val soundPrefs = remember { context.getSharedPreferences("nexthelp_prefs", android.content.Context.MODE_PRIVATE) }
+    var soundOn by remember { mutableStateOf(soundPrefs.getBoolean("sound_on", true)) }
+    val audio = remember { GameAudio() }
+    DisposableEffect(audio) { onDispose { audio.release() } }
+    LaunchedEffect(soundOn) { audio.setMuted(!soundOn) }
+    val musicTheme = if (state.running && !state.paused && !state.finished && !state.riddle) musicThemeFor(state) else -1
+    LaunchedEffect(musicTheme) { audio.setMusic(musicTheme) }
+    var previousState by remember { mutableStateOf(state) }
+    LaunchedEffect(state) {
+        soundEvents(previousState, state).forEach { audio.play(it) }
+        previousState = state
+    }
     LaunchedEffect(state.score, state.cycle) { onGameOver(state.score, state.cycle) }
     LaunchedEffect(state.running, state.finished, state.riddle) {
         while (state.running && !state.finished && !state.riddle) {
@@ -129,6 +144,11 @@ internal fun ArcadeScreen(state: ArcadeState, onState: (ArcadeState) -> Unit, on
                 Text("Cacería nocturna", style = BrandType.title, color = brand.ink)
                 Text("Ciclo ${state.cycle} · ${stageName(state.level)} · ${weaponName(state.weapon)}", style = BrandType.label, color = brand.inkSoft)
             }
+            BrandButton(if (soundOn) "Sonido: sí" else "Sonido: no", onClick = {
+                soundOn = !soundOn
+                soundPrefs.edit().putBoolean("sound_on", soundOn).apply()
+            }, kind = ButtonKind.Quiet, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
+            Spacer(Modifier.width(8.dp))
             BrandButton(if (state.paused) "Seguir" else "Pausa", onClick = { onState(togglePause(state)) }, kind = ButtonKind.Quiet, enabled = state.running || state.paused, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
             Spacer(Modifier.width(12.dp))
             Text("Puntos ${state.score} · ${if (state.combo > 1) "Combo x${state.combo} · " else ""}Vidas ${state.lives.coerceAtLeast(0)}", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = brand.ink)
