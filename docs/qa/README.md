@@ -7,7 +7,7 @@ Los reportes de abajo documentan la verificación reproducible de los commits ex
 | [PR #2](https://github.com/LuisRan/NextHelp/pull/2) / [#1](https://github.com/LuisRan/NextHelp/issues/1) | MVP Android, asistente demo y minijuego | `d543d6f120c07264b839890eac42f253ad810af8` | `543efeac02eb89607519799d9859100af0735903` | [Reporte QA](pr-2.md) |
 | [PR #4](https://github.com/LuisRan/NextHelp/pull/4) / [#3](https://github.com/LuisRan/NextHelp/issues/3) | Granada y pruebas de proyectiles | `762aa92f2ad317e99e5fc14cb12696a41a79f343` | `9f03e5f721531080eda2016bce95e2f92a9ee47a` | [Reporte QA](pr-4.md) |
 | [PR #6](https://github.com/LuisRan/NextHelp/pull/6) / [#5](https://github.com/LuisRan/NextHelp/issues/5) | Proyectiles conservan su arma | `e1e2e82873222a2dff12e9b98768bbbcc3dfa003` | `f71e7975c930c9e48785d0c76c3d8a342fd93ad2` | [Reporte QA](pr-6.md) |
-| [PR #18](https://github.com/LuisRan/NextHelp/pull/18) a [#21](https://github.com/LuisRan/NextHelp/pull/21) / [#14](https://github.com/LuisRan/NextHelp/issues/14) a [#17](https://github.com/LuisRan/NextHelp/issues/17) | Pausa, reglas de combate, validación de API e historial | `56387bc` (main) | Integrados el 2026-12-05 | [Reporte QA antes/después](pr-18-21.md) |
+| [PR #18](https://github.com/LuisRan/NextHelp/pull/18) a [#21](https://github.com/LuisRan/NextHelp/pull/21) / [#14](https://github.com/LuisRan/NextHelp/issues/14) a [#17](https://github.com/LuisRan/NextHelp/issues/17) | Pausa, reglas de combate, validación de API e historial | `56387bc` (main) | Integrados el 2026-12-04 | [Reporte QA antes/después](pr-18-21.md) |
 
 ## Revisiones
 
