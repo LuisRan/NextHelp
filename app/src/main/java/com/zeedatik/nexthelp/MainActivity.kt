@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,11 +84,21 @@ private fun NextHelpApp() {
         activity?.requestedOrientation = if (page == Page.Game) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
+    val themePrefs = remember { context.getSharedPreferences("nexthelp_prefs", Activity.MODE_PRIVATE) }
+    var themeMode by remember { mutableStateOf(ThemeMode.fromName(themePrefs.getString("theme_mode", null))) }
+    val darkTheme = resolveDark(themeMode, isSystemInDarkTheme())
+    // Iconos de las barras del sistema legibles en ambos temas.
+    SideEffect {
+        (activity as? ComponentActivity)?.enableEdgeToEdge(
+            statusBarStyle = if (darkTheme) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = if (darkTheme) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        )
+    }
     var bestScore by remember { mutableStateOf(prefs.getInt("best_score", 0)) }
     var bestCycle by remember { mutableStateOf(prefs.getInt("best_cycle", 1)) }
     BackHandler(page != Page.Home) { page = Page.Home }
 
-    NextHelpTheme {
+    NextHelpTheme(darkTheme) {
         Surface(Modifier.fillMaxSize(), color = Brand.colors.ground) {
             Box(Modifier.fillMaxSize().systemBarsPadding()) {
                 when (page) {
@@ -94,7 +106,12 @@ private fun NextHelpApp() {
                         bestScore = bestScore,
                         bestCycle = bestCycle,
                         openAssistant = { page = Page.Assistant },
-                        openGame = { game = ArcadeState(); page = Page.Game }
+                        openGame = { game = ArcadeState(); page = Page.Game },
+                        themeMode = themeMode,
+                        onThemeMode = { mode ->
+                            themeMode = mode
+                            themePrefs.edit().putString("theme_mode", mode.name).apply()
+                        }
                     )
                     Page.Assistant -> AssistantScreen(onBack = { page = Page.Home })
                     Page.Game -> ArcadeScreen(
@@ -114,7 +131,7 @@ private fun NextHelpApp() {
 }
 
 @Composable
-private fun HomeScreen(bestScore: Int, bestCycle: Int, openAssistant: () -> Unit, openGame: () -> Unit) {
+private fun HomeScreen(bestScore: Int, bestCycle: Int, openAssistant: () -> Unit, openGame: () -> Unit, themeMode: ThemeMode, onThemeMode: (ThemeMode) -> Unit) {
     val uriHandler = LocalUriHandler.current
     val c = Brand.colors
     Column(
@@ -144,6 +161,15 @@ private fun HomeScreen(bestScore: Int, bestCycle: Int, openAssistant: () -> Unit
         }
 
         Spacer(Modifier.height(24.dp))
+        Text("Apariencia", style = BrandType.label.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+        // Como el selector de idioma del kit: la opción actual va rellena y las demás subrayadas.
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(ThemeMode.System to "Sistema", ThemeMode.Light to "Claro", ThemeMode.Dark to "Oscuro").forEach { (mode, name) ->
+                if (mode == themeMode) BrandButton(name, onClick = { onThemeMode(mode) }, minHeight = 44.dp, contentPadding = PaddingValues(horizontal = 16.dp))
+                else BrandLink(name, onClick = { onThemeMode(mode) })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text("La demo escrita y el juego funcionan sin conexión. El dictado depende del servicio de voz del dispositivo.", style = BrandType.label, color = c.inkSoft)
         BrandLink("Aviso de privacidad", onClick = { uriHandler.openUri("https://github.com/LuisRan/NextHelp/blob/main/docs/legal/PRIVACY.android.es.md") })
     }

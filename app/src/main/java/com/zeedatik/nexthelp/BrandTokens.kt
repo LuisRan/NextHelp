@@ -35,6 +35,41 @@ internal val LightPalette = BrandPalette(
     onFieldSoft = 0xFFC9CCD4,
 )
 
+/**
+ * Paleta oscura: el fondo pasa a carbón y el texto a marfil. El campo destacado se invierte (bloque marfil),
+ * así sigue habiendo un único momento memorable por pantalla sin introducir ningún color de acento.
+ */
+internal val DarkPalette = BrandPalette(
+    ground = 0xFF1E2026,
+    groundRaised = 0xFF2C2F38,
+    ink = 0xFFF8F6EF,
+    inkSoft = 0xFFC9CCD4,
+    action = 0xFFF8F6EF,
+    actionHover = 0xFFC9CCD4,
+    onAction = 0xFF1E2026,
+    field = 0xFFF8F6EF,
+    fieldDeep = 0xFFEEEBDF,
+    onField = 0xFF1E2026,
+    onFieldSoft = 0xFF494C56,
+)
+
+/** Preferencia de apariencia: seguir al sistema o forzar claro/oscuro. */
+internal enum class ThemeMode {
+    System, Light, Dark;
+
+    companion object {
+        /** Lee un nombre guardado; cualquier valor ausente o desconocido vuelve a [System]. */
+        fun fromName(name: String?): ThemeMode = entries.firstOrNull { it.name == name } ?: System
+    }
+}
+
+/** ¿Debe usarse la paleta oscura? [systemDark] es el tema actual del dispositivo. */
+internal fun resolveDark(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
+    ThemeMode.System -> systemDark
+    ThemeMode.Light -> false
+    ThemeMode.Dark -> true
+}
+
 private fun channel(value: Int): Double {
     val c = value / 255.0
     return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
