@@ -15,13 +15,13 @@ internal fun startJump(state: ArcadeState): ArcadeState =
 /** Proyectiles que genera un disparo del arma indicada desde la posición del héroe. */
 internal fun bulletsForWeapon(weapon: Int, playerX: Float): List<PixelBullet> = when (weapon) {
     1 -> listOf(
-        PixelBullet(playerX + .12f, .64f, .06f, weapon = 1),
-        PixelBullet(playerX + .12f, .68f, .06f, weapon = 1),
-        PixelBullet(playerX + .12f, .60f, .06f, weapon = 1)
+        PixelBullet(playerX + .12f, .76f, .06f, weapon = 1),
+        PixelBullet(playerX + .12f, .80f, .06f, weapon = 1),
+        PixelBullet(playerX + .12f, .72f, .06f, weapon = 1)
     )
-    2 -> listOf(PixelBullet(playerX + .12f, .64f, .13f, weapon = 2))
-    3 -> listOf(PixelBullet(playerX + .12f, .64f, .045f, blastRadius = .2f, weapon = 3))
-    else -> listOf(PixelBullet(playerX + .12f, .64f, .075f, weapon = 0))
+    2 -> listOf(PixelBullet(playerX + .12f, .76f, .13f, weapon = 2))
+    3 -> listOf(PixelBullet(playerX + .12f, .76f, .045f, blastRadius = .2f, weapon = 3))
+    else -> listOf(PixelBullet(playerX + .12f, .76f, .075f, weapon = 0))
 }
 
 /** Dispara el arma actual; si se rebasa el límite de proyectiles activos, no dispara y avisa. */
@@ -31,5 +31,12 @@ internal fun fire(state: ArcadeState): ArcadeState {
     if (state.bullets.size + shot.size > MAX_ACTIVE_BULLETS) {
         return state.copy(message = "Recargando: demasiados disparos en el aire.")
     }
-    return state.copy(bullets = state.bullets + shot)
+    return state.copy(bullets = state.bullets + shot, shotFlash = 2)
 }
+
+/** Los proyectiles desaparecen al llegar a este punto de la pantalla (0..1): así los enemigos mueren a la vista y no al aparecer. */
+internal const val BULLET_MAX_X = 0.88f
+
+/** Avanza cada proyectil un paso y retira los que ya salieron del alcance. */
+internal fun advanceBullets(bullets: List<PixelBullet>): List<PixelBullet> =
+    bullets.map { it.copy(x = it.x + it.speed) }.filter { it.x < BULLET_MAX_X }
