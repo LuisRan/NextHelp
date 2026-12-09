@@ -22,16 +22,25 @@ El autor confirma que la versión inicial `0.1.0` de NextHelp ya está publicada
 
 | Evidencia | Estado |
 |---|---|
-| Canal cerrado y versión inicial con fecha, estado y código visibles | Pendiente de adjuntar captura `play-cerrada-v1`. |
+| Canal cerrado y versión inicial con fecha, estado y código visibles | [Captura de Play Console](evidencia/entrega-2/play-cerrada-v1.png): canal alpha con la versión `0.1.0 - Prueba cerrada` y su fecha. |
 | Incorporación de tester | Invitación al grupo y enlace de acceso creados, según confirma el autor. Se pueden demostrar en clase con una cuenta autorizada o compartir con el docente. |
-| Instalación por Play Store y tarea principal en el dispositivo | Pendiente de captura o video del flujo completo. |
-| Pruebas de testers y al menos una observación | Pendiente de registrar en la matriz con dispositivo y versión. |
+| Instalación por Play Store y tarea principal en el dispositivo | **Parcial.** [Captura](evidencia/entrega-2/play-instalacion-instalada.jpg) de la app instalada desde la prueba cerrada en un teléfono Android con la cuenta tester. Falta captura o video de la tarea principal. |
+| Pruebas de testers y al menos una observación | Observación OBS-01 registrada en la [matriz](pruebas.md#observaciones-de-testers) y en la [issue #38](https://github.com/LuisRan/NextHelp/issues/38). Faltan los resultados de las demás pruebas. |
 
 ## Parte 3. Actualización posterior
 
-Pendiente de acreditar el segundo lanzamiento. La evidencia debe vincular la mejora a una issue, un PR integrado, una tarjeta Scrum y el commit o la etiqueta usados para construir el AAB. Ese cambio debe describir el comportamiento anterior, el nuevo y el criterio de aceptación verificable.
+Segundo lanzamiento en el mismo canal cerrado (alpha):
 
-En Play Console deben quedar visibles dos lanzamientos en el mismo canal cerrado. El segundo debe mantener `com.zeedatik.nexthelp`, subir el `versionCode`, cambiar el `versionName` e incluir notas con el cambio comprobable. La prueba en el dispositivo debe mostrar la instalación anterior, la actualización desde Play sin desinstalar y el resultado de la mejora con los datos previos conservados cuando aplique. Quedan pendientes el historial, las notas, la evidencia `play-actualizacion-v2` y el enlace al PR de la mejora distribuida.
+| Requisito | Evidencia |
+|---|---|
+| Mejora vinculada a issue, PR y commit o etiqueta del AAB | Issue [#35](https://github.com/LuisRan/NextHelp/issues/35), PR [#36](https://github.com/LuisRan/NextHelp/pull/36) y etiqueta [`v0.2.0`](https://github.com/LuisRan/NextHelp/releases/tag/v0.2.0) sobre el commit `4b889ec`, desde la que se construyó el AAB. Las [notas de la versión](release-notes-0.2.0.md) enlazan cada cambio con su issue y su PR. |
+| Mismo paquete, `versionCode` y `versionName` nuevos | `com.zeedatik.nexthelp`, `versionCode` 1 → 2 y `versionName` 0.1.0 → 0.2.0 en [`app/build.gradle.kts`](../app/build.gradle.kts). El AAB `0.2.0` se firmó con la misma clave de subida que el de la `0.1.0` (misma huella SHA-1). |
+| Dos lanzamientos visibles en el canal | [Captura de Play Console](evidencia/entrega-2/play-cerrada-lanzamientos.png): la `0.2.0` (código 2) y la `0.1.0` en alpha. Al momento de la captura la `0.2.0` estaba en revisión; después se instaló en el teléfono. |
+| Notas de la versión | Publicadas en la ficha: [captura en el dispositivo](evidencia/entrega-2/play-actualizacion-v2-novedades.jpg). |
+| Actualización desde Play en un dispositivo físico | [Captura de la versión instalada](evidencia/entrega-2/play-actualizacion-v2-version.jpg): Ajustes del teléfono indica **Versión: 0.2.0**. |
+| Comportamiento anterior, nuevo y criterio verificable | Capturas de antes y después de cada cambio en [QA](qa/README.md) y en los PR enlazados en las notas. |
+
+**Pendiente:** tarjeta Scrum del cambio; captura de la `0.1.0` instalada antes de actualizar; captura de la app abierta tras actualizar y de la conservación del récord local (PLAY-06); y repetir los cambios en el teléfono (PLAY-05).
 
 ## Parte 4. QA y entrega
 
