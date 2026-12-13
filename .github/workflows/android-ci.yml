@@ -24,8 +24,8 @@ jobs:
       - name: Preparar Gradle con caché
         uses: gradle/actions/setup-gradle@v6
 
-      # Dos corridas fallaron porque Gradle no pudo descargar un plugin: el repositorio de plugins rechaza las
-      # descargas masivas desde un mismo servidor (HTTP 429), no es un fallo del código.
+      # Dos corridas fallaron porque Gradle no pudo descargar un plugin, no por el código. La causa más probable es que
+      # el repositorio limite las descargas desde un mismo servidor (HTTP 429, visto en otro proyecto con este mismo CI).
       # 1) Gradle reintenta cada descarga hasta 6 veces con espera exponencial (2 s, 4 s, 8 s…), que sí respeta el 429.
       # 2) Si aun así falla, se repite la compilación hasta 3 veces esperando 45 s y 90 s.
       # Si las pruebas fallan de verdad, fallan los 3 intentos y el job queda en rojo.
