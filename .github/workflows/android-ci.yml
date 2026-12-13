@@ -14,13 +14,26 @@ jobs:
   unit-tests:
     name: Pruebas unitarias de Android
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
+      # Guarda en caché los plugins y las dependencias de Gradle para descargar menos en cada corrida.
+      - name: Preparar Gradle con caché
+        uses: gradle/actions/setup-gradle@v6
+
+      # Dos corridas fallaron porque Gradle no pudo descargar un plugin (fallo de red del servidor, no del código).
+      # Se reintenta hasta 3 veces con espera creciente; si las pruebas fallan de verdad, fallan los 3 intentos.
       - name: Compilar y ejecutar las pruebas unitarias
         run: |
           export JAVA_HOME="$JAVA_HOME_25_X64"
-          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+          for intento in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain; then
+              exit 0
+            fi
+            echo "::warning::Intento $intento de 3 fallido."
+            [ "$intento" -lt 3 ] && sleep $((intento * 20))
+          done
+          exit 1
