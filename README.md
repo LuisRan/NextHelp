@@ -43,7 +43,7 @@ En el dispositivo, [MainActivity.kt](app/src/main/java/com/zeedatik/nexthelp/Mai
 
 El [archivo .gitignore](.gitignore) excluye configuración local del SDK y del IDE, cachés, compilaciones, APK y AAB generados, archivos de firma y datos privados. Las versiones de dependencias y sus fuentes se registran en [docs/licencias.md](docs/licencias.md).
 
-[Android CI](.github/workflows/android-ci.yml) ejecuta `:app:testDebugUnitTest` con JDK 25 en Ubuntu en cada push de rama y PR, y permite ejecución manual. Guarda en caché las dependencias de Gradle y reintenta hasta 3 veces si falla una descarga de plugins; un fallo real de pruebas falla los 3 intentos. [Ejecución exitosa en main](https://github.com/LuisRan/NextHelp/actions/runs/45746791529).
+[Android CI](.github/workflows/android-ci.yml) ejecuta `:app:testDebugUnitTest` con JDK 25 en Ubuntu en cada push de rama y PR, y permite ejecución manual. Guarda en caché las dependencias de Gradle y reintenta las descargas de Gradle (también respeta el límite HTTP 429) y repite la compilación hasta 3 veces; un fallo real de pruebas falla los 3 intentos. [Ejecución exitosa en main](https://github.com/LuisRan/NextHelp/actions/runs/45746791529).
 
 ### Recorrido del código: responder una pregunta
 
