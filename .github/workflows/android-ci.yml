@@ -14,13 +14,31 @@ jobs:
   unit-tests:
     name: Pruebas unitarias de Android
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
+      # Guarda en caché los plugins y las dependencias de Gradle para descargar menos en cada corrida.
+      - name: Preparar Gradle con caché
+        uses: gradle/actions/setup-gradle@v6
+
+      # Dos corridas fallaron porque Gradle no pudo descargar un plugin, no por el código. La causa más probable es que
+      # el repositorio limite las descargas desde un mismo servidor (HTTP 429, visto en otro proyecto con este mismo CI).
+      # 1) Gradle reintenta cada descarga hasta 6 veces con espera exponencial (2 s, 4 s, 8 s…), que sí respeta el 429.
+      # 2) Si aun así falla, se repite la compilación hasta 3 veces esperando 45 s y 90 s.
+      # Si las pruebas fallan de verdad, fallan los 3 intentos y el job queda en rojo.
       - name: Compilar y ejecutar las pruebas unitarias
         run: |
           export JAVA_HOME="$JAVA_HOME_25_X64"
-          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+          for intento in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+                -Dorg.gradle.internal.repository.max.retries=6 \
+                -Dorg.gradle.internal.repository.initial.backoff=2000; then
+              exit 0
+            fi
+            echo "::warning::Intento $intento de 3 fallido."
+            [ "$intento" -lt 3 ] && sleep $((intento * 45))
+          done
+          exit 1
