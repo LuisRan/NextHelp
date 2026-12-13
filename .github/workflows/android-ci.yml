@@ -21,8 +21,12 @@ jobs:
           persist-credentials: false
 
       # Guarda en caché los plugins y las dependencias de Gradle para descargar menos en cada corrida.
+      # La clave de la caché incluye el commit. Si la primera corrida falla, guarda una caché casi vacía;
+      # con `cache-overwrite-existing` un relanzamiento exitoso la reemplaza por la completa.
       - name: Preparar Gradle con caché
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-overwrite-existing: true
 
       # Dos corridas fallaron porque Gradle no pudo descargar un plugin, no por el código. La causa más probable es que
       # el repositorio limite las descargas desde un mismo servidor (HTTP 429, visto en otro proyecto con este mismo CI).
@@ -33,7 +37,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_25_X64"
           for intento in 1 2 3; do
-            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain --stacktrace \
                 -Dorg.gradle.internal.repository.max.retries=6 \
                 -Dorg.gradle.internal.repository.initial.backoff=2000; then
               exit 0
